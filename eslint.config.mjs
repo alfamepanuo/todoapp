@@ -116,7 +116,7 @@ export default tseslint.config(
     rules: { "boundaries/dependencies": "off" },
   },
   {
-    files: ["src/server/config/index.ts", "*.config.{ts,mjs}", "tests/**", "e2e/**"],
+    files: ["src/server/config/index.ts", "tests/**", "e2e/**"],
     rules: { "no-restricted-properties": "off" },
   },
   {

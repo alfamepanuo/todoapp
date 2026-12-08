@@ -17,10 +17,24 @@ export function maskEmails(text: string): string {
   return text.replace(EMAIL, "$1***@$2");
 }
 
+const URL_CREDENTIALS = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]*):[^\s@/]+@/gi;
+const BEARER = /\b(Bearer|Basic)\s+[^\s,;]+/gi;
+const SECRET_ASSIGNMENT =
+  /((?:password|passwd|pwd|secret|token|authorization|cookie|api[-_]?key|session)\w*["']?\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi;
+
+export function sanitizeText(text: string): string {
+  return maskEmails(
+    text
+      .replace(URL_CREDENTIALS, "$1:[REDACTED]@")
+      .replace(BEARER, "$1 [REDACTED]")
+      .replace(SECRET_ASSIGNMENT, "$1[REDACTED]"),
+  );
+}
+
 export function redact(value: unknown, depth = 0): unknown {
-  if (typeof value === "string") return maskEmails(value);
+  if (typeof value === "string") return sanitizeText(value);
   if (value instanceof Error) {
-    return { name: value.name, message: maskEmails(value.message) };
+    return { name: value.name, message: sanitizeText(value.message) };
   }
   if (value === null || typeof value !== "object" || depth > 6) return value;
   if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));

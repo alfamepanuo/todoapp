@@ -1,12 +1,11 @@
 "use server";
 
 import "server-only";
-import { APIError } from "better-auth/api";
 import { redirect } from "next/navigation";
 import { fail, type Result } from "@/shared/result";
 import { fieldErrors, signInSchema, signUpSchema } from "@/shared/auth-schemas";
 import { logger, newRequestId } from "@/server/logger";
-import { getAuth } from "./index";
+import { EmailTakenError, InvalidCredentialsError, signIn, signUp } from "./service";
 
 function text(formData: FormData, name: string): unknown {
   const value = formData.get(name);
@@ -28,12 +27,10 @@ export async function signUpAction(
     return fail("validation", "Check the highlighted fields", fieldErrors(parsed.error));
   }
   try {
-    await getAuth().api.signUpEmail({
-      body: { name: parsed.data.email, email: parsed.data.email, password: parsed.data.password },
-    });
+    await signUp(parsed.data);
     logger.info({ action: "auth.sign-up", outcome: "success", durationMs: Date.now() - started, requestId });
   } catch (error) {
-    if (error instanceof APIError && error.status === "UNPROCESSABLE_ENTITY") {
+    if (error instanceof EmailTakenError) {
       return fail("conflict", "An account with this email already exists", {
         email: ["An account with this email already exists"],
       });
@@ -55,10 +52,10 @@ export async function signInAction(
     return fail("validation", "Check the highlighted fields", fieldErrors(parsed.error));
   }
   try {
-    await getAuth().api.signInEmail({ body: parsed.data });
+    await signIn(parsed.data);
     logger.info({ action: "auth.sign-in", outcome: "success", durationMs: Date.now() - started, requestId });
   } catch (error) {
-    if (error instanceof APIError && error.status === "UNAUTHORIZED") {
+    if (error instanceof InvalidCredentialsError) {
       return fail("unauthenticated", "Email or password is incorrect");
     }
     logger.error({ action: "auth.sign-in", outcome: "failure", durationMs: Date.now() - started, requestId, error });

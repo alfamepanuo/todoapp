@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { Result } from "@/shared/result";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
@@ -17,6 +17,8 @@ type Props = {
 };
 
 export function AuthForm({ action, submitLabel, passwordAutoComplete, alternate }: Props) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [state, formAction, pending] = useActionState(action, null);
   const error = state && !state.ok ? state.error : null;
   const fields = error?.fields ?? {};
@@ -37,6 +39,8 @@ export function AuthForm({ action, submitLabel, passwordAutoComplete, alternate 
           type="email"
           autoComplete="email"
           required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           aria-invalid={fields.email ? true : undefined}
           aria-describedby={fields.email ? "email-error" : undefined}
         />
@@ -54,6 +58,8 @@ export function AuthForm({ action, submitLabel, passwordAutoComplete, alternate 
           type="password"
           autoComplete={passwordAutoComplete}
           required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
           aria-invalid={fields.password ? true : undefined}
           aria-describedby={fields.password ? "password-error" : undefined}
         />
