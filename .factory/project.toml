@@ -1,0 +1,31 @@
+schema = 1
+
+[environment]
+kind = "image"
+image = "node:22-bookworm"
+docker = true
+memory_gb = 8
+cpus = 4
+
+[commands]
+setup = "corepack pnpm install --frozen-lockfile && docker compose up -d --wait && corepack pnpm db:migrate"
+lint = "corepack pnpm lint"
+typecheck = "corepack pnpm typecheck"
+
+[commands.test.unit]
+run = "corepack pnpm test:unit"
+report = "reports/unit.xml"
+
+[commands.test.integration]
+run = "corepack pnpm test:integration"
+report = "reports/integration.xml"
+
+[paths]
+tests = ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/**"]
+docs = ["docs/**", "README.md"]
+
+[commands.preview]
+run = "bash .factory/preview.sh {bind} {port}"
+port = 3000
+ready_path = "/sign-in"
+ready_timeout_secs = 300
