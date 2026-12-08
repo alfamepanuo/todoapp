@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLine } from "./index";
+import { formatLine, redact } from "./index";
 
 describe("logger", () => {
   it("writes a JSON line with redacted secrets and masked emails", () => {
@@ -28,5 +28,15 @@ describe("logger", () => {
     });
     expect(line).not.toContain("hunter2");
     expect(line).not.toContain("jane.doe");
+  });
+
+  it("sanitizes secrets inside error messages", () => {
+    const error = new Error(
+      "connect failed postgres://todoapp:s3cretpw@localhost:5432/todoapp password=hunter2 token: abc123 Bearer xyz.789",
+    );
+    const text = JSON.stringify(redact(error));
+    for (const leak of ["s3cretpw", "hunter2", "abc123", "xyz.789"]) {
+      expect(text).not.toContain(leak);
+    }
   });
 });
