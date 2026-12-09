@@ -1,7 +1,11 @@
 import "server-only";
-import { fail, type Result } from "@/shared/result";
-import type { TaskDto } from "./actions";
+import { getSessionUser } from "@/server/auth/queries";
+import { fail, ok, type Result } from "@/shared/result";
+import type { TaskDto } from "@/shared/task-schemas";
+import { listTasks } from "./service";
 
-export function getTasks(): Promise<Result<TaskDto[]>> {
-  return Promise.resolve(fail("internal", "Not implemented"));
+export async function getTasks(): Promise<Result<TaskDto[]>> {
+  const user = await getSessionUser();
+  if (!user) return fail("unauthenticated", "Sign in to continue");
+  return ok(await listTasks(user));
 }
