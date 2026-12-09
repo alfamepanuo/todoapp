@@ -63,4 +63,23 @@ describe("tasks add and list", () => {
     const listed = await getTasks();
     expect(listed.ok && listed.data).toEqual([]);
   });
+
+  it("stores the trimmed title", async () => {
+    const added = await addTaskAction(null, titleForm("  Buy milk "));
+
+    expect(added.ok && added.data.title).toBe("Buy milk");
+    const listed = await getTasks();
+    expect(listed.ok && listed.data.map((task) => task.title)).toEqual(["Buy milk"]);
+  });
+
+  it("refuses a 201-character title and stores nothing", async () => {
+    const added = await addTaskAction(null, titleForm("x".repeat(201)));
+
+    expect(added.ok).toBe(false);
+    if (added.ok) return;
+    expect(added.error.code).toBe("validation");
+    expect(added.error.fields?.title?.length).toBeGreaterThan(0);
+    const listed = await getTasks();
+    expect(listed.ok && listed.data).toEqual([]);
+  });
 });
