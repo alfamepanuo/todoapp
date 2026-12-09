@@ -41,4 +41,14 @@ describe("tasks add and list", () => {
     if (!listed.ok) return;
     expect(listed.data.map((task) => task.title)).toEqual(["Buy milk"]);
   });
+
+  it("lists the newest task first", async () => {
+    await addTaskAction(null, titleForm("Buy milk"));
+    await addTaskAction(null, titleForm("Call mom"));
+
+    const listed = await getTasks();
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    expect(listed.data.map((task) => task.title)).toEqual(["Call mom", "Buy milk"]);
+  });
 });
