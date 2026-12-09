@@ -1,0 +1,44 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createUser } from "../../../tests/support/users";
+
+const session = vi.hoisted(() => ({ current: null as { id: string; email: string } | null }));
+
+vi.mock("@/server/auth/queries", () => ({
+  getSessionUser: () => Promise.resolve(session.current),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+import { addTaskAction } from "./actions";
+import { getTasks } from "./queries";
+
+const userA = { id: "user-a", email: "a@example.com" };
+
+function titleForm(title: string): FormData {
+  const form = new FormData();
+  form.set("title", title);
+  return form;
+}
+
+describe("tasks add and list", () => {
+  beforeEach(async () => {
+    await createUser(userA);
+    session.current = userA;
+  });
+
+  it("stores a valid title as the signed-in user's task and lists it", async () => {
+    const added = await addTaskAction(null, titleForm("Buy milk"));
+
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(added.data).toEqual({
+      id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) as string,
+      title: "Buy milk",
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) as string,
+    });
+
+    const listed = await getTasks();
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    expect(listed.data.map((task) => task.title)).toEqual(["Buy milk"]);
+  });
+});
