@@ -17,3 +17,14 @@ export async function insertTaskRow(row: {
     await client.end();
   }
 }
+
+export async function countTaskRows(): Promise<number> {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ count: string }>("select count(*) from task");
+    return Number(rows[0]?.count);
+  } finally {
+    await client.end();
+  }
+}

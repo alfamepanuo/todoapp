@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { countTaskRows } from "../../../tests/support/tasks";
 import { createUser } from "../../../tests/support/users";
 
 const session = vi.hoisted(() => ({ current: null as { id: string; email: string } | null }));
@@ -95,5 +96,27 @@ describe("tasks add and list", () => {
     session.current = userA;
     const forA = await getTasks();
     expect(forA.ok && forA.data.map((task) => task.title)).toEqual(["Buy milk"]);
+  });
+
+  it("refuses a signed-out add before validation and stores nothing", async () => {
+    session.current = null;
+
+    const added = await addTaskAction(null, titleForm("Buy milk"));
+    expect(added.ok).toBe(false);
+    if (!added.ok) expect(added.error.code).toBe("unauthenticated");
+
+    const invalid = await addTaskAction(null, titleForm(""));
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) expect(invalid.error.code).toBe("unauthenticated");
+
+    expect(await countTaskRows()).toBe(0);
+  });
+
+  it("answers unauthenticated to a signed-out list query", async () => {
+    session.current = null;
+
+    const listed = await getTasks();
+    expect(listed.ok).toBe(false);
+    if (!listed.ok) expect(listed.error.code).toBe("unauthenticated");
   });
 });
