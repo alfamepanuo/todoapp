@@ -51,4 +51,16 @@ describe("tasks add and list", () => {
     if (!listed.ok) return;
     expect(listed.data.map((task) => task.title)).toEqual(["Call mom", "Buy milk"]);
   });
+
+  it.each(["", "   "])("refuses the blank title %j and stores nothing", async (title) => {
+    const added = await addTaskAction(null, titleForm(title));
+
+    expect(added.ok).toBe(false);
+    if (added.ok) return;
+    expect(added.error.code).toBe("validation");
+    expect(added.error.fields?.title?.length).toBeGreaterThan(0);
+
+    const listed = await getTasks();
+    expect(listed.ok && listed.data).toEqual([]);
+  });
 });
