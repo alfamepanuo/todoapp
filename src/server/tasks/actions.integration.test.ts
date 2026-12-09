@@ -12,6 +12,7 @@ import { addTaskAction } from "./actions";
 import { getTasks } from "./queries";
 
 const userA = { id: "user-a", email: "a@example.com" };
+const userB = { id: "user-b", email: "b@example.com" };
 
 function titleForm(title: string): FormData {
   const form = new FormData();
@@ -22,6 +23,7 @@ function titleForm(title: string): FormData {
 describe("tasks add and list", () => {
   beforeEach(async () => {
     await createUser(userA);
+    await createUser(userB);
     session.current = userA;
   });
 
@@ -81,5 +83,17 @@ describe("tasks add and list", () => {
     expect(added.error.fields?.title?.length).toBeGreaterThan(0);
     const listed = await getTasks();
     expect(listed.ok && listed.data).toEqual([]);
+  });
+
+  it("lists only the signed-in user's own tasks", async () => {
+    await addTaskAction(null, titleForm("Buy milk"));
+
+    session.current = userB;
+    const forB = await getTasks();
+    expect(forB.ok && forB.data).toEqual([]);
+
+    session.current = userA;
+    const forA = await getTasks();
+    expect(forA.ok && forA.data.map((task) => task.title)).toEqual(["Buy milk"]);
   });
 });
